@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>QQ</title>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+<div class="container">
+  <h1>Quiz Question in an LMS</h1>
+  <h2>Create Question</h2>
+  <form id="createForm">
+    <input id="c_questionText" placeholder="Question text" required>
+    <input id="c_optionA" placeholder="Option A" required>
+    <input id="c_optionB" placeholder="Option B" required>
+    <input id="c_optionC" placeholder="Option C" required>
+    <input id="c_optionD" placeholder="Option D" required>
+    <input id="c_correctAnswer" placeholder="Correct (A/B/C/D)" required>
+    <button>Create</button>
+  </form>
+  <h2>All Questions</h2>
+  <div id="questions"></div>
+</div>
+
+<div id="editModal" class="modal">
+  <div class="modal-content">
+    <span class="close-btn" onclick="closeModal()">&times;</span>
+    <h2>Edit Question</h2>
+
+    <input type="hidden" id="e_id">
+
+    <div class="form-grid">
+      <input id="e_questionText" placeholder="Question text">
+      <input id="e_optionA" placeholder="Option A">
+      <input id="e_optionB" placeholder="Option B">
+      <input id="e_optionC" placeholder="Option C">
+      <input id="e_optionD" placeholder="Option D">
+      <input id="e_correctAnswer" placeholder="Correct (A/B/C/D)">
+    </div>
+
+    <div class="button-group">
+      <button onclick="saveEdit()">Save</button>
+      <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/quiz';
+
+function loadQuestions() {
+  $.get(API, data => {
+    $('#questions').empty();
+    data.forEach(q => {
+      $('#questions').append(`
+        <div class="question">
+          <b>${q.question_text}</b>
+          <p>A: ${q.option_a}</p>
+          <p>B: ${q.option_b}</p>
+          <p>C: ${q.option_c}</p>
+          <p>D: ${q.option_d}</p>
+          <p><strong>Correct:</strong> ${q.correct_answer}</p>
+          <button onclick="openEdit(${q.id})">Edit</button>
+          <button onclick="deleteQuestion(${q.id})">Delete</button>
+        </div>
+      `);
+    });
+  });
+}
+
+$('#createForm').submit(e => {
+  e.preventDefault();
+  $.ajax({
+    url: API,
+    type: 'POST',
+    contentType: 'application/json',
+    data: JSON.stringify({
+      questionText: $('#c_questionText').val(),
+      optionA: $('#c_optionA').val(),
+      optionB: $('#c_optionB').val(),
+      optionC: $('#c_optionC').val(),
+      optionD: $('#c_optionD').val(),
+      correctAnswer: $('#c_correctAnswer').val()
+    }),
+    success: () => {
+      $('#createForm')[0].reset();
+      loadQuestions();
+    }
+  });
+});
+
+function openEdit(id) {
+  $.get(`${API}/${id}`, q => {
+    $('#e_id').val(q.id);
+    $('#e_questionText').val(q.question_text);
+    $('#e_optionA').val(q.option_a);
+    $('#e_optionB').val(q.option_b);
+    $('#e_optionC').val(q.option_c);
+    $('#e_optionD').val(q.option_d);
+    $('#e_correctAnswer').val(q.correct_answer);
+    $('#editModal').css('display', 'flex');
+  });
+}
+
+function closeModal() {
+  $('#editModal').hide();
+}
+
+function saveEdit() {
+  const id = $('#e_id').val();
+  const payload = {
+    questionText: $('#e_questionText').val(),
+    optionA: $('#e_optionA').val(),
+    optionB: $('#e_optionB').val(),
+    optionC: $('#e_optionC').val(),
+    optionD: $('#e_optionD').val(),
+    correctAnswer: $('#e_correctAnswer').val()
+  };
+
+  $.ajax({
+    url: `${API}/${id}`,
+    type: 'PUT',
+    contentType: 'application/json',
+    data: JSON.stringify(payload),
+    success: () => {
+      closeModal();
+      loadQuestions();
+    }
+  });
+}
+
+function deleteQuestion(id) {
+  if (!confirm('Delete this question?')) return;
+  $.ajax({
+    url: `${API}/${id}`,
+    type: 'DELETE',
+    success: loadQuestions
+  });
+}
+
+$(document).ready(loadQuestions);
+</script>
+</body>
+</html>
