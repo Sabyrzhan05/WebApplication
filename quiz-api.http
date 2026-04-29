@@ -1,0 +1,185 @@
+GET {{host}}/api/quiz
+Accept: application/json
+
+> {%
+client.test("Test 1: Get all questions - 200", function () {
+  client.assert(response.status === 200, "Expected status 200");
+  client.assert(Array.isArray(response.body), "Response should be an array");
+});
+%}
+
+---
+
+### Create quiz question
+POST {{host}}/api/quiz
+Content-Type: application/json
+
+{
+  "questionText": "What is Node.js?",
+  "optionA": "A database",
+  "optionB": "A runtime environment",
+  "optionC": "A framework",
+  "optionD": "An operating system",
+  "correctAnswer": "B"
+}
+
+> {%
+client.test("Test 2: Create question - 200", function () {
+  client.assert(response.status === 200, "Expected status 200");
+  client.assert(response.body.hasOwnProperty("id"), "Response should have id");
+  client.assert(response.body.question_text === "What is Node.js?", "Question text mismatch");
+  client.assert(response.body.correct_answer === "B", "Correct answer mismatch");
+  client.global.set("questionId", response.body.id);
+});
+%}
+
+---
+
+### Get question by ID
+GET {{host}}/api/quiz/{{questionId}}
+Accept: application/json
+
+> {%
+client.test("Test 3: Get question by ID - 200", function () {
+  client.assert(response.status === 200, "Expected status 200");
+  client.assert(response.body.hasOwnProperty("question_text"), "Should have question_text");
+  client.assert(response.body.hasOwnProperty("option_a"), "Should have option_a");
+});
+%}
+
+---
+
+### Update quiz question
+PUT {{host}}/api/quiz/{{questionId}}
+Content-Type: application/json
+
+{
+  "questionText": "What is Node.js? (Updated)",
+  "optionA": "A database system",
+  "optionB": "A JavaScript runtime environment",
+  "optionC": "A web framework",
+  "optionD": "An operating system",
+  "correctAnswer": "B"
+}
+
+> {%
+client.test("Test 4: Update question - 200", function () {
+  client.assert(response.status === 200, "Expected status 200");
+  client.assert(response.body.question_text === "What is Node.js? (Updated)", "Question should be updated");
+  client.assert(response.body.correct_answer === "B", "Correct answer should remain B");
+});
+%}
+
+---
+
+### Delete quiz question
+DELETE {{host}}/api/quiz/{{questionId}}
+
+> {%
+client.test("Test 5: Delete question - 200", function () {
+  client.assert(response.status === 200, "Expected status 200");
+  client.assert(response.body.deleted === true, "Should confirm deletion");
+});
+%}
+
+---
+
+### Create question with special characters
+POST {{host}}/api/quiz
+Content-Type: application/json
+
+{
+  "questionText": "What is \"Express.js\" & Node?",
+  "optionA": "Option with 'quotes'",
+  "optionB": "Option with & symbol",
+  "optionC": "Normal option",
+  "optionD": "Another option",
+  "correctAnswer": "A"
+}
+
+> {%
+client.test("Test 6: Special characters - 200", function () {
+  client.assert(response.status === 200, "Should handle special characters");
+  client.assert(response.body.question_text.includes('"Express.js"'), "Should preserve quotes");
+});
+%}
+
+---
+
+### Get non-existing question
+GET {{host}}/api/quiz/99999
+Accept: application/json
+
+> {%
+client.test("Test 7: Non-existing question", function () {
+  client.assert(response.status === 200, "Your API returns 200 for non-existing");
+});
+%}
+
+---
+
+### Update non-existing question
+PUT {{host}}/api/quiz/99999
+Content-Type: application/json
+
+{
+  "questionText": "Non-existent question",
+  "optionA": "A",
+  "optionB": "B",
+  "optionC": "C",
+  "optionD": "D",
+  "correctAnswer": "A"
+}
+
+> {%
+client.test("Test 8: Update non-existing", function () {
+  client.assert(response.status === 200, "API returns 200");
+});
+%}
+
+---
+
+### Delete non-existing question
+DELETE {{host}}/api/quiz/99999
+
+> {%
+client.test("Test 9: Delete non-existing", function () {
+  client.assert(response.status === 200, "Returns 200");
+  client.assert(response.body.deleted === true, "Returns deleted: true");
+});
+%}
+
+---
+
+### Boundary test - ID = 0
+GET {{host}}/api/quiz/0
+
+> {%
+client.test("Test 10: Boundary - ID = 0", function () {
+  client.assert(response.status === 200, "Should handle ID 0");
+});
+%}
+
+---
+
+### Boundary test - Very large ID
+GET {{host}}/api/quiz/999999999
+
+> {%
+client.test("Test 11: Boundary - Large ID", function () {
+  client.assert(response.status === 200, "Should handle large ID");
+});
+%}
+
+---
+
+### Verify multiple questions
+GET {{host}}/api/quiz
+
+> {%
+client.test("Test 12: Verify all questions", function () {
+  client.assert(response.status === 200, "Should return all questions");
+  client.assert(Array.isArray(response.body), "Response should be array");
+  client.log("Total questions in database: " + response.body.length);
+});
+%}

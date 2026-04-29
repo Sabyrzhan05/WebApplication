@@ -1,5 +1,4 @@
 const { pgPool } = require('../db');
-
 const createTable = async () => {
   await pgPool.query(`
     CREATE TABLE IF NOT EXISTS quiz_questions (

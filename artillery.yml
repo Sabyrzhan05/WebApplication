@@ -1,0 +1,120 @@
+config:
+  target: "http://localhost:3000"
+  phases:
+    - duration: 60
+      arrivalRate: 10
+      name: "Warm up"
+    - duration: 120
+      arrivalRate: 50
+      name: "Sustained load"
+    - duration: 60
+      arrivalRate: 100
+      name: "Peak load"
+  defaults:
+    headers:
+      Content-Type: "application/json"
+
+scenarios:
+  - name: "Get All Quiz Questions"
+    weight: 3
+    flow:
+      - get:
+          url: "/api/quiz"
+          expect:
+            - statusCode: 200
+
+  - name: "Create Quiz Question"
+    weight: 2
+    flow:
+      - post:
+          url: "/api/quiz"
+          json:
+            questionText: "Load test question"
+            optionA: "Option A"
+            optionB: "Option B"
+            optionC: "Option C"
+            optionD: "Option D"
+            correctAnswer: "A"
+          expect:
+            - statusCode: 200
+          capture:
+            - json: "$.id"
+              as: "createdId"
+
+  - name: "Create then Get by ID"
+    weight: 2
+    flow:
+      - post:
+          url: "/api/quiz"
+          json:
+            questionText: "Load test - get by id"
+            optionA: "A"
+            optionB: "B"
+            optionC: "C"
+            optionD: "D"
+            correctAnswer: "B"
+          capture:
+            - json: "$.id"
+              as: "newId"
+      - get:
+          url: "/api/quiz/{{ newId }}"
+          expect:
+            - statusCode: 200
+
+  - name: "Full CRUD Cycle"
+    weight: 2
+    flow:
+      - post:
+          url: "/api/quiz"
+          json:
+            questionText: "CRUD load test"
+            optionA: "A"
+            optionB: "B"
+            optionC: "C"
+            optionD: "D"
+            correctAnswer: "C"
+          capture:
+            - json: "$.id"
+              as: "crudId"
+      - put:
+          url: "/api/quiz/{{ crudId }}"
+          json:
+            questionText: "CRUD load test - updated"
+            optionA: "A"
+            optionB: "B"
+            optionC: "C"
+            optionD: "D"
+            correctAnswer: "D"
+          expect:
+            - statusCode: 200
+      - delete:
+          url: "/api/quiz/{{ crudId }}"
+          expect:
+            - statusCode: 200
+
+  - name: "Create then Update"
+    weight: 1
+    flow:
+      - post:
+          url: "/api/quiz"
+          json:
+            questionText: "Update load test"
+            optionA: "A"
+            optionB: "B"
+            optionC: "C"
+            optionD: "D"
+            correctAnswer: "A"
+          capture:
+            - json: "$.id"
+              as: "updateId"
+      - put:
+          url: "/api/quiz/{{ updateId }}"
+          json:
+            questionText: "Update load test - modified"
+            optionA: "A"
+            optionB: "B"
+            optionC: "C"
+            optionD: "D"
+            correctAnswer: "B"
+          expect:
+            - statusCode: 200
